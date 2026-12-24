@@ -229,10 +229,11 @@ function menu(){
  (state.meals.length?'<p class="muted note">As compras consideram todas as refeições do menu e o estoque ideal. O estoque só é reduzido ao marcar Cozinhei.</p>':'');
 }
 function home(){
+ const standaloneActions=document.body?.dataset.standalone?'<section class="card"><h2>Acesso à casa</h2><p class="muted note">Terminar sessão remove a cópia local deste navegador. Confira que as alterações foram sincronizadas antes.</p><form id="standalone-logout" method="post" action="./logout"><button>Terminar sessão neste dispositivo</button></form></section>':'';
  return '<div class="sectionhead"><h1>Minha casa</h1></div><section class="card"><h2>Instalar no telemóvel</h2><p class="muted note">No iPhone, abra no Safari, toque em Partilhar e escolha Adicionar ao ecrã principal. No Android, use Instalar aplicação no menu do navegador, quando disponível.</p></section>'+
- '<section class="card"><h2>Sincronização da casa</h2><p class="muted note">Todos os dispositivos autorizados neste site usam o mesmo estoque. As alterações offline são enviadas quando a ligação regressa.</p><p id="sync-detail" class="note" role="status">'+esc(syncMessage())+'</p><div class="actions">'+btn('sync-now','Sincronizar agora')+'</div>'+
+ '<section class="card"><h2>Sincronização da casa</h2><p class="muted note">Todos os dispositivos autorizados neste site usam o mesmo estoque. As alterações offline são enviadas quando a ligação regressa.</p><p id="sync-detail" class="note" role="status">'+esc(syncMessage())+'</p><div class="actions">'+btn('sync-now',cloudStatus==='auth'?'Entrar novamente':'Sincronizar agora')+'</div>'+
  (cloudConflict?'<div class="card warn"><h2>Alterações em dois dispositivos</h2><p>As duas versões foram preservadas. Exporte uma cópia antes de escolher qual versão deseja manter.</p><div class="actions">'+btn('sync-remote','Usar versão da nuvem')+btn('sync-local','Enviar versão deste dispositivo')+'</div></div>':'')+'</section>'+
- '<section class="card"><h2>Cópia de segurança</h2><div class="actions">'+btn('export','Exportar dados')+'</div><form id="restore" class="note"><label>Restaurar ficheiro JSON<input type="file" name="backup" accept=".json,application/json" required></label><div class="actions"><button>Restaurar</button></div></form></section>';
+ '<section class="card"><h2>Cópia de segurança</h2><div class="actions">'+btn('export','Exportar dados')+'</div><form id="restore" class="note"><label>Restaurar ficheiro JSON<input type="file" name="backup" accept=".json,application/json" required></label><div class="actions"><button>Restaurar</button></div></form></section>'+standaloneActions;
 }
 const views={estoque:inventory,compras:shopping,receitas:recipes,menu,casa:home};
 let importText='',importPlan=null,importError='';
@@ -332,9 +333,9 @@ const validBackup=(s)=>{/* BACKUP_VALIDATION */return false;};
 const syncKey=key+'-cloud-v1';
 let syncMeta={revision:null,dirty:hadLocal},cloudConflict=null,cloudBusy=false,cloudTimer=null,cloudStatus='local';
 try{const m=JSON.parse(localStorage.getItem(syncKey)||'null');if(m&&typeof m.dirty==='boolean'&&(m.revision===null||Number.isSafeInteger(m.revision)))syncMeta=m;}catch{}
-function syncMessage(){return ({local:'Salvo neste dispositivo',syncing:'Sincronizando…',saved:'Sincronizado na nuvem',offline:'Offline · alterações guardadas neste dispositivo',conflict:'Há alterações em outro dispositivo',error:'Sincronização indisponível · dados locais preservados'})[cloudStatus];}
+function syncMessage(){return ({local:'Salvo neste dispositivo',syncing:'Sincronizando…',saved:'Sincronizado na nuvem',offline:'Offline · alterações guardadas neste dispositivo',conflict:'Há alterações em outro dispositivo',error:'Sincronização indisponível · dados locais preservados',auth:'Sessão expirada · entre novamente para sincronizar'})[cloudStatus];}
 function showSync(status){
- cloudStatus=status;const label=document.querySelector('#sync-label');if(label)label.textContent=({local:'Neste dispositivo',syncing:'Sincronizando…',saved:'Na nuvem',offline:'Offline',conflict:'Rever alterações',error:'Sem sincronização'})[cloudStatus];
+ cloudStatus=status;const label=document.querySelector('#sync-label');if(label)label.textContent=({local:'Neste dispositivo',syncing:'Sincronizando…',saved:'Na nuvem',offline:'Offline',conflict:'Rever alterações',error:'Sem sincronização',auth:'Entrar novamente'})[cloudStatus];
  const detail=document.querySelector('#sync-detail');if(detail)detail.textContent=syncMessage();
 }
 function persistLocal(dirty=true){
@@ -355,7 +356,7 @@ async function syncCloud(){
  cloudBusy=true;
  try{
    showSync('syncing');
-   const res=await fetch('./api/state',{cache:'no-store',credentials:'same-origin'});if(!res.ok)throw Error('GET '+res.status);
+   const res=await fetch('./api/state',{cache:'no-store',credentials:'same-origin'});if(res.status===401&&document.body?.dataset.standalone){showSync('auth');return;}if(!res.ok)throw Error('GET '+res.status);
    const remote=await res.json();
    if(remote.data&&syncMeta.revision!==remote.revision){
      if(syncMeta.dirty){cloudConflict=remote;showSync('conflict');if(tab==='casa')render();return;}
@@ -394,7 +395,7 @@ document.addEventListener('click',e=>{
  if(cmd==='recipe-open'){activeRecipe=arg;servings=getRecipe().servings;mealDate=localDate();render(true);return;}
  if(cmd==='recipe-new'){draft={name:'',servings:4,steps:'',ingredients:[{name:'',amount:0,unit:'un'}]};render();return;}
  if(cmd==='recipe-edit'){const r=getRecipe();if(!r)return;draft=JSON.parse(JSON.stringify(r));draft.ingredients.forEach(ing=>{ing.name=state.items.find(i=>i.id===ing.id)?.name||ing.name;});render();return;}
- if(cmd==='sync-now'){syncCloud();return;}
+ if(cmd==='sync-now'){if(cloudStatus==='auth'&&document.body?.dataset.standalone){window.location.assign('./login');return;}syncCloud();return;}
  if(cmd==='sync-remote'&&cloudConflict){if(window.confirm('Usar a versão da nuvem? Exporte os dados locais antes se desejar guardá-los.'))applyCloud(cloudConflict);return;}
  if(cmd==='sync-local'&&cloudConflict){if(window.confirm('Substituir a versão da nuvem por este dispositivo?')){syncMeta={revision:cloudConflict.revision,dirty:true};cloudConflict=null;persistLocal();render();}return;}
  if(cmd==='paste-ingredients'){
@@ -459,6 +460,19 @@ document.addEventListener('change',e=>{
  notice='';root.querySelector('.toast').textContent=persist?'Atualizado.':'Alteração temporária: armazenamento indisponível.';
 });
 document.addEventListener('submit',async e=>{
+ if(e.target.id==='standalone-logout'){
+   e.preventDefault();
+   if(syncMeta.dirty||cloudConflict||cloudBusy){notice='Sincronize ou exporte os dados antes de terminar sessão.';render();return;}
+   if(!window.confirm('Terminar sessão e remover a cópia local deste dispositivo?'))return;
+   try{const r=await fetch('./logout',{method:'POST',credentials:'same-origin',redirect:'follow'});if(!r.ok||!r.url.endsWith('/login'))throw Error('logout');
+     localStorage.removeItem(key);localStorage.removeItem(syncKey);
+     if('caches' in window)for(const k of await caches.keys())if(k.startsWith('estoque-casa-shell-'))await caches.delete(k);
+     if('serviceWorker' in navigator){const registration=await navigator.serviceWorker.getRegistration('./');if(registration)await registration.unregister();}
+     window.location.assign('./login');
+   }catch{notice='Não foi possível terminar sessão. Os dados locais foram preservados.';render();}
+   return;
+ }
+
  const f=e.target;if(!['add','quick-add','new-list','import-input','confirm-import','recipe-edit','restore'].includes(f.id))return;e.preventDefault();
  const d=new FormData(f);
  if(f.id==='restore'){
