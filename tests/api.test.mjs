@@ -15,6 +15,13 @@ test('new database, stored revision and separate authorised device',async()=>{
  r=await api(req('PUT',{revision:0,data}),env);assert.equal(r.status,200);assert.equal((await r.json()).revision,1);
  r=await api(req('GET',undefined,'user-two'),env);assert.deepEqual((await r.json()).data,data);
 });
+test('known revision is not sent again',async()=>{
+ const env={DB:db()},data=blank(),get=q=>api(new Request('https://test.example/api/state'+q,{headers:{'oai-authenticated-user-id':'user-one'}}),env).then(r=>r.json());
+ assert.deepEqual(await get('?revision=0'),{revision:0,data:null});
+ await api(req('PUT',{revision:0,data}),env);
+ assert.deepEqual(await get('?revision=1'),{revision:1,data:null,unchanged:true});
+ assert.deepEqual((await get('?revision=0')).data,data);
+});
 test('stale version cannot overwrite latest data',async()=>{
  const env={DB:db()},data=blank();
  await api(req('PUT',{revision:0,data}),env);
