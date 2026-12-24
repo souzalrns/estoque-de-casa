@@ -30,9 +30,11 @@ export function plannedNeeds(s: Snapshot): Needs {
   return { amounts, conflicts: [...conflicts] };
 }
 
-/** Reposição = ideal + refeições planejadas − estoque, nunca negativa. */
-export const automatic = (s: Snapshot, item: Item, planned = plannedNeeds(s)) =>
-  round(Math.max(0, (item.target ?? 0) + (planned.amounts.get(item.id) ?? 0) - item.stock));
+/** Reposição = ideal + refeições planejadas − estoque, nunca negativa. Unidades compram-se inteiras. */
+export function automatic(s: Snapshot, item: Item, planned = plannedNeeds(s)) {
+  const lack = round(Math.max(0, (item.target ?? 0) + (planned.amounts.get(item.id) ?? 0) - item.stock));
+  return item.unit === 'un' ? Math.ceil(lack) : lack;
+}
 
 export const toBuy = (s: Snapshot, item: Item, planned = plannedNeeds(s)) => s.overrides[item.id] ?? automatic(s, item, planned);
 

@@ -25,6 +25,13 @@ describe('estoque e lista automática', () => {
     expect(list(done.state)).toEqual({});
     expect(validSnapshot(done.state)).toBe(true);
   });
+  it('embalagens compram-se inteiras; peso e volume ficam exatos', () => {
+    let s = home(['mel', 0.2, 1, 'un'], ['queijo', 0.3, 1, 'kg']);
+    expect(list(s)).toEqual({ mel: 1, queijo: 0.7 });
+    s = a.finishShopping(a.setChecked(s, 'mel', true)).state;
+    expect(stock(s, 'mel')).toBe(1.2);
+    expect(list(s)).toEqual({ queijo: 0.7 });
+  });
   it('nunca fica negativo e não altera o estado recebido', () => {
     const s = home(['ovos', 1, null, 'un']);
     expect(stock(a.adjustStock(s, 'ovos', -5), 'ovos')).toBe(0);
