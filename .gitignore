@@ -3,3 +3,8 @@
 .env*
 node_modules/
 .wrangler/
+
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
