@@ -1,0 +1,1 @@
+{"name":"estoque-de-casa","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs","test":"node tests/logic.cjs && node --test tests/api.test.mjs"}}
