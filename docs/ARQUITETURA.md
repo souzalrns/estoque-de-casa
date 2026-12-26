@@ -18,6 +18,7 @@ android, ios   projetos nativos do Capacitor
 - Comprar = o maior entre o que falta para o ideal e o que falta para as refeições do menu. Não se somam: o que chega em casa não vai para a lista.
 - Em unidades, uma embalagem aberta conta como uma até acabar, e compra-se sempre inteira.
 - Uma quantidade posta à mão manda até à compra ou até se voltar ao automático. A ficha mostra sempre qual seria o valor automático.
+- O menu mostra os próximos 10 dias. As contas seguem a ordem dos dias: o que uma refeição gasta não conta para a seguinte (`menuStatus`).
 - Pôr no menu não gasta estoque. Finalizar a compra acrescenta. Cozinhei desconta.
 - Só há conversão dentro da mesma grandeza (g e kg, ml e lt). Nunca se adivinha o peso de uma embalagem.
 - Uma compra parcial deixa o resto na lista.

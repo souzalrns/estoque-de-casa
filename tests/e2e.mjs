@@ -121,7 +121,7 @@ try {
   await a.look('07-receita');
   await a.button('Pôr no menu');
   // Diz logo o que há e o que falta; às compras só vai o que falta.
-  await a.page.locator('.card', { hasText: 'Falta comprar: Queijo' }).locator('text=Já tem em casa: Ovos, Leite').waitFor();
+  await a.page.locator('.day', { hasText: 'Falta comprar: Queijo' }).locator('text=Já tem em casa: Ovos, Leite').waitFor();
   await a.look('14-menu-falta');
   await a.button('Ver compras');
   await a.page.locator('.row', { hasText: 'queijo' }).locator('text=para Omelete de tomate').waitFor();
@@ -131,9 +131,16 @@ try {
   await a.button('Finalizar compra (1)');
   await a.button('Finalizar');
   await a.tab('Menu');
+  assert.equal(await a.page.locator('.day').count(), 10);
+  await a.page.locator('.day', { hasText: 'Omelete de tomate' }).locator('.what').click();
   await a.look('08-menu');
   await a.button('Cozinhei');
-  await a.page.locator('text=Nenhuma refeição planejada').waitFor();
+  await a.page.locator('text=Toque num dia para escolher a receita').waitFor();
+  // Um dia livre leva às receitas já com esse dia escolhido.
+  await a.page.locator('.day').nth(3).getByRole('button', { name: 'Escolher receita' }).click();
+  await a.page.locator('.what', { hasText: 'Omelete de tomate' }).click();
+  assert.equal(await a.page.locator('.option[aria-pressed=true]').count(), 1);
+  assert.equal(await a.page.locator('.option').nth(3).getAttribute('aria-pressed'), 'true');
   await a.tab('Estoque');
   assert.equal(await a.stock('Ovos'), '2 un');
   assert.equal(await a.stock('Leite'), '3,75 lt');

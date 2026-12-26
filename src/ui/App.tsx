@@ -71,6 +71,8 @@ export function App() {
   // Uma ligação com #estoque=… abre a importação já preenchida, para conferir.
   const [tab, setTab] = useState<Tab>('estoque');
   const [recipe, setRecipe] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [planned, setPlanned] = useState(false);
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -82,6 +84,8 @@ export function App() {
   }, [tab, recipe]);
   const go = (t: Tab) => {
     setRecipe(null);
+    setDay(null);
+    setPlanned(false);
     setTab(t);
   };
   return (
@@ -108,10 +112,17 @@ export function App() {
         <ConflictCard />
         {tab === 'estoque' && <Inventory />}
         {tab === 'compras' && <Shopping />}
-        {tab === 'receitas' && <Recipes open={recipe} onOpen={setRecipe} onPlanned={() => go('menu')} />}
+        {tab === 'receitas' && <Recipes day={day} open={recipe} onOpen={setRecipe} onPlanned={() => {
+              go('menu');
+              setPlanned(true);
+            }} />}
         {tab === 'menu' && (
           <Menu
-            onRecipes={() => go('receitas')}
+            showLast={planned}
+            onRecipes={(d) => {
+              go('receitas');
+              setDay(d);
+            }}
             onShopping={() => go('compras')}
             onOpen={(id) => {
               setTab('receitas');
