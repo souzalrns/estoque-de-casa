@@ -8,6 +8,16 @@ import { Confirm, Empty, Field, Options, parseInput, plural, Qty, Sheet, showInp
 
 type Open = 'add' | 'store' | 'finish' | 'removeStore' | { id: string } | null;
 
+/** Porque é que o produto está na lista. */
+const why = (l: BuyLine, store?: string) =>
+  [
+    `tem ${qty(l.item.stock, l.item.unit)}`,
+    l.manual ? 'posto à mão' : l.recipes.length ? `para ${l.recipes.join(', ')}` : l.item.target !== null && `quer ter ${qty(l.item.target, l.item.unit)}`,
+    store,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 export function Shopping() {
   const { state } = useView();
   const [chosen, setFilter] = useState<ListFilter>('all');
@@ -46,6 +56,7 @@ export function Shopping() {
           ]}
         />
       )}
+      {rows.length > 0 && <p className="muted">Aqui só está o que falta em casa. No mercado, marque o que puser no carrinho.</p>}
       <section className="list">
         {rows.map((l) => (
           <div key={l.item.id} className={l.checked ? 'row done' : 'row'}>
@@ -54,7 +65,7 @@ export function Shopping() {
             </label>
             <button type="button" className="what" onClick={() => setOpen({ id: l.item.id })}>
               <strong>{l.item.name}</strong>
-              <small>{[state.stores.find((s) => s.id === l.storeId)?.name, l.manual && 'quantidade à mão'].filter(Boolean).join(' · ') || 'tocar para alterar'}</small>
+              <small>{why(l, state.stores.find((s) => s.id === l.storeId)?.name)}</small>
             </button>
             <strong className="amount">{qty(l.checked ? l.taking : l.total, l.item.unit)}</strong>
           </div>

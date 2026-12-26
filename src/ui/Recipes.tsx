@@ -124,9 +124,10 @@ function Detail({ recipe, onBack, onEdit, onPlanned }: { recipe: Recipe; onBack:
         <Field label="Dia da refeição">
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
-        <button type="button" className="primary wide" onClick={() => act((s) => actions.planMeal(s, recipe.id, servings, date), 'Refeição no menu. Lista atualizada.') && onPlanned()}>
+        <button type="button" className="primary wide" onClick={() => act((s) => actions.planMeal(s, recipe.id, servings, date), 'Refeição no menu.') && onPlanned()}>
           Pôr no menu
         </button>
+        <p className="muted">{status.ready ? 'Tem tudo em casa: não vai nada para as compras.' : 'Só o que falta vai para as compras. O que já tem fica de fora.'}</p>
       </section>
       {recipe.steps && (
         <section className="card">

@@ -108,10 +108,11 @@ export function App() {
         <ConflictCard />
         {tab === 'estoque' && <Inventory />}
         {tab === 'compras' && <Shopping />}
-        {tab === 'receitas' && <Recipes open={recipe} onOpen={setRecipe} onPlanned={() => go('compras')} />}
+        {tab === 'receitas' && <Recipes open={recipe} onOpen={setRecipe} onPlanned={() => go('menu')} />}
         {tab === 'menu' && (
           <Menu
             onRecipes={() => go('receitas')}
+            onShopping={() => go('compras')}
             onOpen={(id) => {
               setTab('receitas');
               setRecipe(id);

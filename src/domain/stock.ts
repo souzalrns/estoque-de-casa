@@ -30,10 +30,19 @@ export function plannedNeeds(s: Snapshot): Needs {
   return { amounts, conflicts: [...conflicts] };
 }
 
-/** Reposição = ideal + refeições planejadas − estoque, nunca negativa. Unidades compram-se inteiras. */
+/** O que falta para as refeições do menu. */
+const lackForMenu = (item: Item, planned: Needs) => round(Math.max(0, (planned.amounts.get(item.id) ?? 0) - item.stock));
+
+/**
+ * Falta comprar o que for maior: chegar ao ideal ou fazer as refeições do menu. Não se somam:
+ * se o que há em casa chega para as duas coisas, não há nada a comprar.
+ * Em unidades, uma embalagem aberta ainda conta como uma, e compra-se sempre inteira.
+ */
 export function automatic(s: Snapshot, item: Item, planned = plannedNeeds(s)) {
-  const lack = round(Math.max(0, (item.target ?? 0) + (planned.amounts.get(item.id) ?? 0) - item.stock));
-  return item.unit === 'un' ? Math.ceil(lack) : lack;
+  const whole = item.unit === 'un';
+  const lackForIdeal = round(Math.max(0, (item.target ?? 0) - (whole ? Math.ceil(item.stock) : item.stock)));
+  const lack = Math.max(lackForIdeal, lackForMenu(item, planned));
+  return whole ? Math.ceil(lack) : lack;
 }
 
 export const toBuy = (s: Snapshot, item: Item, planned = plannedNeeds(s)) => s.overrides[item.id] ?? automatic(s, item, planned);
@@ -48,12 +57,16 @@ export interface BuyLine {
   manual: boolean;
   checked: boolean;
   storeId: string | null;
+  /** Receitas do menu para as quais este produto não chega. */
+  recipes: string[];
 }
 
 export type ListFilter = 'all' | 'none' | (string & {});
 
 export function shoppingList(s: Snapshot, filter: ListFilter = 'all'): BuyLine[] {
   const planned = plannedNeeds(s);
+  const menu = new Set(s.meals.map((m) => m.recipeId));
+  const cooking = s.recipes.filter((r) => menu.has(r.id));
   return s.items
     .map((item) => {
       const total = toBuy(s, item, planned);
@@ -65,6 +78,7 @@ export function shoppingList(s: Snapshot, filter: ListFilter = 'all'): BuyLine[]
         manual: item.id in s.overrides,
         checked: Boolean(s.checked[item.id]),
         storeId: s.assignments[item.id] ?? null,
+        recipes: lackForMenu(item, planned) > 0 ? cooking.filter((r) => r.ingredients.some((i) => i.id === item.id)).map((r) => r.name) : [],
       };
     })
     .filter((l) => l.total > 0 && (filter === 'all' || (filter === 'none' ? !l.storeId : l.storeId === filter)));
@@ -72,6 +86,8 @@ export function shoppingList(s: Snapshot, filter: ListFilter = 'all'): BuyLine[]
 
 export interface RecipeStatus extends Needs {
   missing: { item: Item; lack: number }[];
+  /** O que já há em quantidade suficiente. */
+  enough: Item[];
   ready: boolean;
 }
 
@@ -81,7 +97,8 @@ export function recipeStatus(s: Snapshot, recipe: Recipe, servings = recipe.serv
     const item = s.items.find((i) => i.id === id)!;
     return item.stock < q ? [{ item, lack: round(q - item.stock) }] : [];
   });
-  return { ...needs, missing, ready: !missing.length && !needs.conflicts.length };
+  const enough = [...needs.amounts.keys()].filter((id) => !missing.some((m) => m.item.id === id)).map((id) => s.items.find((i) => i.id === id)!);
+  return { ...needs, missing, enough, ready: !missing.length && !needs.conflicts.length };
 }
 
 export const localDate = (d = new Date()) =>

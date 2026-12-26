@@ -15,7 +15,8 @@ android, ios   projetos nativos do Capacitor
 ## Regras do produto
 
 - O ideal é opcional. Sem ideal, um produto só entra na lista por uma refeição ou à mão.
-- Comprar = ideal + refeições do menu − estoque, nunca negativo. Produtos em unidades arredondam para cima: não se compra 0,8 de um frasco.
+- Comprar = o maior entre o que falta para o ideal e o que falta para as refeições do menu. Não se somam: o que chega em casa não vai para a lista.
+- Em unidades, uma embalagem aberta conta como uma até acabar, e compra-se sempre inteira.
 - Uma quantidade posta à mão manda até à compra ou até se voltar ao automático. A ficha mostra sempre qual seria o valor automático.
 - Pôr no menu não gasta estoque. Finalizar a compra acrescenta. Cozinhei desconta.
 - Só há conversão dentro da mesma grandeza (g e kg, ml e lt). Nunca se adivinha o peso de uma embalagem.

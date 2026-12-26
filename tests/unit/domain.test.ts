@@ -25,12 +25,21 @@ describe('estoque e lista automática', () => {
     expect(list(done.state)).toEqual({});
     expect(validSnapshot(done.state)).toBe(true);
   });
-  it('embalagens compram-se inteiras; peso e volume ficam exatos', () => {
-    let s = home(['mel', 0.2, 1, 'un'], ['queijo', 0.3, 1, 'kg']);
-    expect(list(s)).toEqual({ mel: 1, queijo: 0.7 });
-    s = a.finishShopping(a.setChecked(s, 'mel', true)).state;
-    expect(stock(s, 'mel')).toBe(1.2);
-    expect(list(s)).toEqual({ queijo: 0.7 });
+  it('uma embalagem aberta conta até acabar e compra-se inteira; peso e volume são exatos', () => {
+    let s = home(['mel', 0.2, 1, 'un'], ['queijo', 0.3, 1, 'kg'], ['leite', 1.5, 4, 'un']);
+    expect(list(s)).toEqual({ queijo: 0.7, leite: 2 });
+    s = a.adjustStock(s, 'mel', -0.2);
+    expect(list(s)).toMatchObject({ mel: 1 });
+  });
+  it('o que chega para a receita não vai para as compras, mesmo no mínimo', () => {
+    const r = a.saveRecipe(home(['azeite', 1, 1, 'un'], ['ovos', 2, 6, 'un'], ['carne', 0, null, 'kg']), {
+      name: 'Assado', servings: 1, steps: '', ingredients: [{ name: 'azeite', unit: 'un', amount: 0.02 }, { name: 'ovos', unit: 'un', amount: 9 }, { name: 'carne', unit: 'kg', amount: 1 }],
+    });
+    let s = a.planMeal(r.state, r.id, 1, '2026-12-26');
+    expect(list(s)).toEqual({ ovos: 7, carne: 1 });
+    s = a.cookMeal(a.finishShopping(a.setChecked(a.setChecked(s, 'ovos', true), 'carne', true)).state, s.meals[0].id);
+    expect(stock(s, 'azeite')).toBe(0.98);
+    expect(list(s)).toEqual({ ovos: 6 });
   });
   it('nunca fica negativo e não altera o estado recebido', () => {
     const s = home(['ovos', 1, null, 'un']);
@@ -82,6 +91,7 @@ describe('receitas e menu', () => {
   it('soma as refeições, converte, compra e desconta ao cozinhar', () => {
     let { s } = withRecipe();
     expect(list(s)).toEqual({ ricota: 600 });
+    expect(shoppingList(s)[0].recipes).toEqual(['Teste']);
     const meal = s.meals[0].id;
     expect(() => a.cookMeal(s, meal)).toThrow(/Falta/);
     s = a.finishShopping(a.setChecked(s, 'ricota', true)).state;
@@ -102,6 +112,7 @@ describe('receitas e menu', () => {
     const r = a.saveRecipe(s, { ...base, ingredients: [{ name: 'leite', unit: 'ml', amount: 250 }, { name: 'Leite', unit: 'lt', amount: 1 }] });
     expect(r.state.recipes[0].ingredients).toEqual([{ id: 'leite', name: 'leite', unit: 'ml', amount: 1250 }]);
     expect(recipeStatus(r.state, r.state.recipes[0]).missing[0].lack).toBe(1.25);
+    expect(recipeStatus(a.adjustStock(r.state, 'leite', 2), r.state.recipes[0])).toMatchObject({ missing: [], ready: true, enough: [{ id: 'leite' }] });
     expect(() => a.saveRecipe(s, { ...base, ingredients: [{ name: 'leite', unit: 'un', amount: 1 }] })).toThrow(/lt/);
   });
 });

@@ -120,6 +120,12 @@ try {
   await a.page.locator('text=Falta 200 g').waitFor();
   await a.look('07-receita');
   await a.button('Pôr no menu');
+  // Diz logo o que há e o que falta; às compras só vai o que falta.
+  await a.page.locator('.card', { hasText: 'Falta comprar: Queijo' }).locator('text=Já tem em casa: Ovos, Leite').waitFor();
+  await a.look('14-menu-falta');
+  await a.button('Ver compras');
+  await a.page.locator('.row', { hasText: 'queijo' }).locator('text=para Omelete de tomate').waitFor();
+  assert.equal(await a.page.locator('.row', { hasText: 'Leite' }).count(), 0);
   await a.page.locator('.row', { hasText: 'queijo' }).locator('text=200 g').waitFor();
   await a.page.getByLabel('Queijo no carrinho').check();
   await a.button('Finalizar compra (1)');
