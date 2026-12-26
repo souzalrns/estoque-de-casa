@@ -9,3 +9,5 @@
 7. Mudar o formato dos dados exige atualizar `src/domain/normalize.ts` e `shared/snapshot.mjs`, com um teste que lê o formato antigo.
 8. Migrações do Supabase já aplicadas não se editam: cria-se uma nova.
 9. Interface em português, botões do mesmo tamanho em duas colunas, conferida a 320 px de largura e em modo escuro.
+10. Padrão de tecnologia: app de celular ou de loja faz-se na `fabrica-apps` (Expo), módulo `casa`. Este repositório fica para a versão web, que abre por link. Não acrescentar funções nativas aqui (Capacitor) sem decisão do dono.
+11. Correção às contas em `src/domain`: levar também para `src/modulos/casa/dominio` na `fabrica-apps`, com o mesmo teste.
