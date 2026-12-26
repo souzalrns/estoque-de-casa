@@ -1,29 +1,39 @@
 # Estoque de Casa
 
-PWA mobile-first de gestão doméstica de alimentos, compras e receitas. Português.
+Estoque da casa, lista de compras que se faz sozinha, receitas e menu. Um só código para site, iPhone e Android.
 
-## Executar e testar
-Node.js 22+ (recomendado 24).
-`npm test`: motor de estoque/receitas e API SQLite.
-`npm run build`: cria Worker ESM standalone em dist/server/index.js.
-Não há dependências npm. A UI está em public/index.html. O service worker e o manifesto PWA estão em public/.
-A persistência de produção é Cloudflare D1 gerenciada pelo ChatGPT Sites; migração em drizzle/.
-O limite de um snapshot é 1 MB. O backend usa identidade autenticada do Sites e revisão otimista.
+Quando um produto baixa do que se quer ter em casa, entra na lista de compras. Ao finalizar a compra, volta ao estoque.
 
-## Regras
-- Ideal opcional; não classificar produtos como habituais ou ocasionais.
-- Reposição = max(0, ideal + ingredientes de refeições planejadas - estoque).
-- Ajustes manuais são explícitos e podem voltar ao automático.
-- Ingredientes novos entram com ideal vazio e quantidade atual zero.
-- Planejar não consome estoque; finalizar compras acrescenta; marcar Cozinhei desconta.
-- Conversões físicas apenas dentro da mesma dimensão; nenhuma equivalência embalagem/massa presumida.
-- Uma casa por Site privado. Todos os visitantes autorizados partilham a mesma casa; não tornar público.
-- Offline: alterações locais são persistidas e sincronizadas; conflito de revisão exige escolha explícita.
-- Importação de ingredientes é um parser de texto estruturado com conferência; sem IA externa, sem scraping.
+## Usar e testar
 
-## Colaboração com Claude
-Este código é o projeto existente, não criar outro do zero. O Site permanece no endereço:
-(endereço privado, não publicado)
-Repositório público: souzalrns/estoque-de-casa.
-Não publicar dados pessoais, ficheiros de backup, segredos ou chaves. A implantação no Sites usa a integração nativa do ChatGPT; o README não contém credenciais.
-Trabalhar em branches e PRs prontos para revisão. Antes de merge: npm test, npm run build, validação do fluxo no navegador e teste iOS/Android. Não substituir automaticamente a versão live nem alterar acesso.
+Precisa de Node.js 24.
+
+| Para | Comando |
+|---|---|
+| Instalar | `npm ci` |
+| Desenvolver | `npm run dev` |
+| Testar tudo | `npm test` e depois `npm run test:e2e` |
+| Preparar para o ChatGPT Sites | `npm run build` (resultado em `dist/server/index.js`) |
+| Servidor próprio | `npm run build:web` e `npm start` |
+| Atualizar as apps nativas | `npm run native` |
+
+## Onde ficam os dados
+
+A app funciona sempre no aparelho, mesmo sem internet. A partilha entre aparelhos depende de onde está alojada:
+
+| Onde | Partilha | Estado |
+|---|---|---|
+| ChatGPT Sites | Base D1 do Sites, com o login do ChatGPT | Compatível com a versão que está no ar. Nada foi publicado |
+| Servidor próprio | SQLite, uma senha por casa | Pronto e testado no navegador |
+| Supabase | Conta por pessoa, casas separadas, convite por código | Programado e testado numa base local. Falta um projeto Supabase |
+| Só ficheiros | Nenhuma, só no aparelho | Pronto |
+
+Quando dois aparelhos mudam coisas diferentes, as alterações juntam-se. Só se mudarem o mesmo dado é que a app pergunta.
+
+## Documentos
+
+- [Arquitetura e regras](docs/ARQUITETURA.md)
+- [Revisão do código anterior](docs/REVISAO.md)
+- [Servidor próprio](docs/SERVIDOR-PROPRIO.md)
+- [Ligar o Supabase e publicar nas lojas](docs/PUBLICAR.md)
+- [Regras para quem trabalha no código](AGENTS.md)
