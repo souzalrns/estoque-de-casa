@@ -9,7 +9,7 @@ import { isNative } from '../platform/storage';
 import type { SyncStatus } from '../sync/engine';
 import { supabaseConfigured } from '../sync/supabase';
 import { AccountCard } from './Account';
-import { Confirm, plural } from './kit';
+import { Confirm, Field, plural, Sheet } from './kit';
 
 const DETAIL: Record<SyncStatus, string> = {
   device: 'Os dados estão guardados só neste aparelho.',
@@ -29,17 +29,20 @@ export function Home() {
   const who = account.use();
   const file = useRef<HTMLInputElement>(null);
   const [backup, setBackup] = useState<Snapshot | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [pasted, setPasted] = useState('');
   const [leaving, setLeaving] = useState(false);
   const text = () => JSON.stringify(engine.getView().state, null, 2);
 
-  const read = async (f?: File) => {
-    if (!f) return;
+  const read = (content: string) => {
     try {
-      const data = f.size <= MAX_BYTES * 1.5 ? normalize(JSON.parse(await f.text())) : null;
+      const data = content.length <= MAX_BYTES * 1.5 ? normalize(JSON.parse(content)) : null;
       if (!data) throw new Error();
+      setRestoring(false);
+      setPasted('');
       setBackup(data);
     } catch {
-      say('Este ficheiro não é uma cópia do Estoque de Casa.', { error: true });
+      say('Isto não é uma cópia do Estoque de Casa.', { error: true });
     }
   };
   const logout = async () => {
@@ -84,24 +87,13 @@ export function Home() {
           <button type="button" onClick={() => saveFile(`estoque-de-casa-${localDate()}.json`, text()).catch(() => say('Não foi possível guardar o ficheiro.', { error: true }))}>
             Exportar
           </button>
-          <button type="button" onClick={() => file.current?.click()}>
+          <button type="button" onClick={() => setRestoring(true)}>
             Restaurar
           </button>
           <button type="button" onClick={() => navigator.clipboard.writeText(text()).then(() => say('Cópia pronta para colar.'), () => say('O aparelho não deixou copiar.', { error: true }))}>
             Copiar
           </button>
         </div>
-        <input
-          ref={file}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          aria-label="Ficheiro da cópia de segurança"
-          onChange={(e) => {
-            void read(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
       </section>
       {!isNative && !matchMedia('(display-mode: standalone)').matches && (
         <section className="card">
@@ -116,6 +108,38 @@ export function Home() {
         </button>
       )}
       <p className="muted version">Versão {__APP_VERSION__}</p>
+      {restoring && (
+        <Sheet title="Restaurar uma cópia" onClose={() => setRestoring(false)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              read(pasted);
+            }}
+          >
+            <Field label="Cole aqui os dados copiados" hint="Na outra versão: Casa, depois Copiar.">
+              <textarea rows={6} required value={pasted} onChange={(e) => setPasted(e.target.value)} />
+            </Field>
+            <div className="two">
+              <button type="button" onClick={() => file.current?.click()}>
+                Escolher ficheiro
+              </button>
+              <button className="primary">Continuar</button>
+            </div>
+          </form>
+        <input
+          ref={file}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="Ficheiro da cópia de segurança"
+          onChange={(e) => {
+            const chosen = e.target.files?.[0];
+            if (chosen) void chosen.text().then(read);
+            e.target.value = '';
+          }}
+        />
+        </Sheet>
+      )}
       {backup && (
         <Confirm
           title="Restaurar esta cópia?"

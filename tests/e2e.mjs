@@ -174,15 +174,26 @@ try {
   const copy = await download.path();
   assert.equal(JSON.parse(readFileSync(copy, 'utf8')).items.length, 5);
   const input = a.page.locator('input[type=file]');
+  await a.button('Restaurar');
   await input.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"items":[{}]}') });
-  await a.page.locator('text=não é uma cópia').waitFor();
+  await a.page.locator('dialog >> text=não é uma cópia').waitFor();
+  await a.look('13-restaurar');
+  await a.button('Fechar');
   await a.tab('Estoque');
   await a.page.locator('.what', { hasText: 'Tomate' }).click();
   await a.button('Apagar');
   await a.page.locator('dialog dialog, dialog').last().getByRole('button', { name: 'Apagar', exact: true }).click();
   await a.page.waitForFunction(() => document.querySelectorAll('.row').length === 4);
   await a.tab('Casa');
+  // Por ficheiro abre a confirmação; colado também, que é o caminho no telemóvel.
+  await a.button('Restaurar');
   await input.setInputFiles({ name: 'copia.json', mimeType: 'application/json', buffer: readFileSync(copy) });
+  await a.page.locator('text=Substitui os dados atuais').waitFor();
+  await a.button('Cancelar');
+  await a.button('Restaurar');
+  await a.page.locator('dialog textarea').fill(readFileSync(copy, 'utf8'));
+  await a.button('Continuar');
+  await a.page.locator('text=Substitui os dados atuais').waitFor();
   await a.page.locator('dialog').getByRole('button', { name: 'Restaurar', exact: true }).click();
   await a.tab('Estoque');
   await a.page.waitForFunction(() => document.querySelectorAll('.row').length === 5);
