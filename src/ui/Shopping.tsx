@@ -12,7 +12,7 @@ type Open = 'add' | 'store' | 'finish' | 'removeStore' | { id: string } | null;
 const why = (l: BuyLine, store?: string) =>
   [
     `tem ${qty(l.item.stock, l.item.unit)}`,
-    l.manual ? 'posto à mão' : l.recipes.length ? `para ${l.recipes.join(', ')}` : l.item.target !== null && `quer ter ${qty(l.item.target, l.item.unit)}`,
+    l.manual ? 'posto à mão' : l.recipes.length ? (l.recipes.length > 2 ? `para ${l.recipes.length} receitas do menu` : `para ${l.recipes.join(' e ')}`) : l.item.target !== null && `quer ter ${qty(l.item.target, l.item.unit)}`,
     store,
   ]
     .filter(Boolean)

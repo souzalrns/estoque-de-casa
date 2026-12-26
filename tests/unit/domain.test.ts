@@ -3,7 +3,7 @@ import { validSnapshot } from '../../shared/snapshot.mjs';
 import * as a from '../../src/domain/actions';
 import { applyImport, parseList, prepareImport } from '../../src/domain/importer';
 import { normalize } from '../../src/domain/normalize';
-import { recipeStatus, shoppingList } from '../../src/domain/stock';
+import { menuStatus, nextDays, recipeNote, recipeStatus, shoppingList } from '../../src/domain/stock';
 import type { Snapshot, Unit } from '../../src/domain/types';
 
 const home = (...items: [string, number, number | null, Unit][]): Snapshot => ({
@@ -152,5 +152,29 @@ describe('dados guardados por versões anteriores', () => {
   });
   it('recusa o que não é uma casa', () => {
     for (const bad of [null, [], 'x', {}, { items: [{ id: 'a', name: 'A', unit: 'un', stock: -1 }] }, { items: [{ id: '"><img', name: 'A', unit: 'un', stock: 1 }] }]) expect(normalize(bad)).toBeNull();
+  });
+});
+
+describe('menu por dias', () => {
+  const plan = () => {
+    let s = home(['Tomate', 3, null, 'un']);
+    s = a.saveRecipe(s, { id: 'r', name: 'Salada', servings: 2, steps: '★ 4,8 · 10 min\nCortar.', ingredients: [{ name: 'Tomate', amount: 2, unit: 'un' }] }).state;
+    // Guardadas fora de ordem de propósito.
+    return a.planMeal(a.planMeal(s, 'r', 2, '2027-01-02'), 'r', 2, '2026-12-30');
+  };
+  it('o que a primeira refeição gasta não conta para a seguinte', () => {
+    const s = plan();
+    const at = (date: string) => menuStatus(s).get(s.meals.find((m) => m.date === date)!.id)!;
+    expect(at('2026-12-30').ready).toBe(true);
+    expect(at('2027-01-02').missing[0]!.lack).toBe(1);
+    expect(shoppingList(s).map((l) => l.total)).toEqual([1]);
+    expect(stock(s, 'Tomate')).toBe(3);
+  });
+  it('mostra a nota só quando o preparo começa por ela', () => {
+    expect(recipeNote(plan().recipes[0]!)).toBe('★ 4,8 · 10 min');
+    expect(recipeNote({ ...plan().recipes[0]!, steps: 'Cortar.' })).toBe('');
+  });
+  it('os dias seguidos passam o ano sem saltar', () => {
+    expect(nextDays(3, new Date(2026, 11, 30, 23, 50))).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
   });
 });

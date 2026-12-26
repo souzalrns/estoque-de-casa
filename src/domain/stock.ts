@@ -101,5 +101,32 @@ export function recipeStatus(s: Snapshot, recipe: Recipe, servings = recipe.serv
   return { ...needs, missing, enough, ready: !missing.length && !needs.conflicts.length };
 }
 
+/**
+ * O estado de cada refeição do menu, por ordem de dia: o que uma refeição gasta já não
+ * conta para a seguinte. Sem isto, o mesmo tomate aparecia como "tem" em cinco dias.
+ */
+export function menuStatus(s: Snapshot): Map<string, RecipeStatus> {
+  const left = new Map(s.items.map((i) => [i.id, i.stock]));
+  const result = new Map<string, RecipeStatus>();
+  for (const meal of [...s.meals].sort((a, b) => a.date.localeCompare(b.date))) {
+    const recipe = s.recipes.find((r) => r.id === meal.recipeId);
+    if (!recipe) continue;
+    const status = recipeStatus({ ...s, items: s.items.map((i) => ({ ...i, stock: left.get(i.id)! })) }, recipe, meal.servings);
+    for (const [id, q] of status.amounts) left.set(id, round(Math.max(0, left.get(id)! - q)));
+    result.set(meal.id, status);
+  }
+  return result;
+}
+
+/** Primeira linha do preparo, quando é o resumo da receita: "★ 4,8 · 40 min · Fácil". */
+export const recipeNote = (recipe: Recipe) => {
+  const first = recipe.steps.split('\n', 1)[0]!.trim();
+  return first.startsWith('★') ? first : '';
+};
+
+/** Os próximos dias, a começar em hoje. Meio-dia, para a mudança de hora não saltar um dia. */
+export const nextDays = (count: number, from = new Date()) =>
+  Array.from({ length: count }, (_, i) => localDate(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12)));
+
 export const localDate = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

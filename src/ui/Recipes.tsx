@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { act, say, useView } from '../app';
 import * as actions from '../domain/actions';
 import { parseList } from '../domain/importer';
-import { localDate, recipeStatus } from '../domain/stock';
+import { localDate, nextDays, recipeNote, recipeStatus } from '../domain/stock';
 import type { Recipe, Unit } from '../domain/types';
 import { normName, qty, round, UNITS } from '../domain/units';
 import { MAX_STEPS } from '../../shared/snapshot.mjs';
-import { Confirm, Empty, Field, Icon, Options, parseInput, plural, Qty, showInput, Text } from './kit';
+import { Confirm, Empty, Field, Icon, Options, parseInput, plural, Qty, shortDate, showDate, showInput, Text } from './kit';
 
-export function Recipes({ open, onOpen, onPlanned }: { open: string | null; onOpen: (id: string | null) => void; onPlanned: () => void }) {
+export function Recipes({ day, open, onOpen, onPlanned }: { /** Dia escolhido no menu. */ day: string | null; open: string | null; onOpen: (id: string | null) => void; onPlanned: () => void }) {
   const { state } = useView();
   const [editing, setEditing] = useState<'new' | 'open' | null>(null);
   const [filter, setFilter] = useState<'all' | 'ready'>('all');
@@ -25,13 +25,14 @@ export function Recipes({ open, onOpen, onPlanned }: { open: string | null; onOp
         }}
       />
     );
-  if (recipe) return <Detail key={recipe.id} recipe={recipe} onBack={() => onOpen(null)} onEdit={() => setEditing('open')} onPlanned={onPlanned} />;
+  if (recipe) return <Detail key={recipe.id} recipe={recipe} day={day} onBack={() => onOpen(null)} onEdit={() => setEditing('open')} onPlanned={onPlanned} />;
 
   const ready = state.recipes.filter((r) => recipeStatus(state, r).ready);
   const rows = (filter === 'ready' ? ready : [...state.recipes]).sort((a, b) => a.name.localeCompare(b.name, 'pt', { sensitivity: 'base' }));
   return (
     <>
       <h1>Receitas</h1>
+      {day && <p className="note">Escolha a receita para {showDate(day).toLowerCase()}.</p>}
       <button type="button" className="primary wide" onClick={() => setEditing('new')}>
         Nova receita
       </button>
@@ -54,7 +55,7 @@ export function Recipes({ open, onOpen, onPlanned }: { open: string | null; onOp
                   <button type="button" className="what" onClick={() => onOpen(r.id)}>
                     <strong>{r.name}</strong>
                     <small>
-                      {plural(r.servings, 'porção', 'porções')} · {plural(r.ingredients.length, 'ingrediente', 'ingredientes')}
+                      {recipeNote(r) || `${plural(r.servings, 'porção', 'porções')} · ${plural(r.ingredients.length, 'ingrediente', 'ingredientes')}`}
                     </small>
                   </button>
                   <span className={s.ready ? 'tag' : 'tag warn'}>{s.conflicts.length ? 'Conferir' : s.ready ? 'Tenho tudo' : `Faltam ${s.missing.length}`}</span>
@@ -80,10 +81,10 @@ const Back = ({ label, onClick }: { label: string; onClick: () => void }) => (
   </button>
 );
 
-function Detail({ recipe, onBack, onEdit, onPlanned }: { recipe: Recipe; onBack: () => void; onEdit: () => void; onPlanned: () => void }) {
+function Detail({ recipe, day, onBack, onEdit, onPlanned }: { recipe: Recipe; day: string | null; onBack: () => void; onEdit: () => void; onPlanned: () => void }) {
   const { state } = useView();
   const [servings, setServings] = useState(recipe.servings);
-  const [date, setDate] = useState(localDate());
+  const [date, setDate] = useState(day ?? localDate());
   const [removing, setRemoving] = useState(false);
   const status = recipeStatus(state, recipe, servings);
   const set = (n: number) => setServings(Math.min(100, Math.max(1, n)));
@@ -121,9 +122,17 @@ function Detail({ recipe, onBack, onEdit, onPlanned }: { recipe: Recipe; onBack:
         </ul>
       </section>
       <section className="card">
-        <Field label="Dia da refeição">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-        </Field>
+        <h2>Em que dia vai fazer?</h2>
+        <Options
+          label="Dia da refeição"
+          value={date}
+          onChange={setDate}
+          options={nextDays(10).map((d, i) => {
+            const { week, day: n } = shortDate(d);
+            const busy = state.meals.filter((m) => m.date === d).map((m) => state.recipes.find((r) => r.id === m.recipeId)?.name);
+            return { value: d, label: i === 0 ? `Hoje, ${n}` : `${week} ${n}`, detail: busy.join(', ') || 'livre' };
+          })}
+        />
         <button type="button" className="primary wide" onClick={() => act((s) => actions.planMeal(s, recipe.id, servings, date), 'Refeição no menu.') && onPlanned()}>
           Pôr no menu
         </button>

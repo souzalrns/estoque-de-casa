@@ -107,3 +107,15 @@ dialog::backdrop { background: #000a; }
 @media (min-width: 640px) { dialog { margin: auto; border-radius: 20px; } }
 @media (prefers-reduced-motion: no-preference) { dialog[open] { animation: up 0.18s ease-out; } }
 @keyframes up { from { transform: translateY(24px); opacity: 0; } }
+
+.day { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding: 8px 12px; }
+.day + .day { border-top: 1px solid var(--line); }
+.date { display: grid; align-content: center; justify-items: center; align-self: start; min-height: 52px; border-radius: 10px; background: var(--soft); line-height: 1.2; }
+.date.today { background: var(--green); color: var(--on); }
+.date.today small { color: inherit; }
+.meals, .meal { display: grid; gap: 8px; min-width: 0; }
+.meals .what { width: 100%; }
+.what small.good { color: var(--green); font-weight: 600; }
+.what small.bad { color: var(--rust); font-weight: 600; }
+.free { color: var(--mute); font-weight: 400; }
+.meal { padding: 4px 0 8px; margin-left: -64px; }

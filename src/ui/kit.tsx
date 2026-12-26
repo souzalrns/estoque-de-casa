@@ -154,6 +154,11 @@ export const Empty = ({ title, children }: { title: string; children?: ReactNode
   </div>
 );
 export const plural = (n: number, one: string, many: string) => `${num(n)} ${n === 1 ? one : many}`;
+/** Dia curto para listas: "dom" e "27/12". */
+export const shortDate = (d: string) => {
+  const date = new Date(`${d}T12:00:00`);
+  return { week: date.toLocaleDateString('pt-PT', { weekday: 'long' }).slice(0, 3), day: `${date.getDate()}/${date.getMonth() + 1}` };
+};
 export const showDate = (d: string) => {
   const date = new Date(`${d}T12:00:00`);
   const text = date.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
